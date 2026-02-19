@@ -81,6 +81,23 @@ export type OrderDoc = {
   createdAt: Timestamp | FieldValue;
 };
 
+export type InvoiceDoc = {
+  orderId: string;
+  userId: string;
+  items: OrderItem[];
+  total: number;
+  customer?: {
+    name: string;
+    email: string | null;
+    phone: string;
+  };
+  shipping?: {
+    address: string;
+    city: string;
+  };
+  issuedAt: Timestamp | FieldValue;
+};
+
 export function usersCol(): CollectionReference<UserDoc> {
   const { db } = getFirebaseClient();
   return collection(db, "users") as CollectionReference<UserDoc>;
@@ -119,4 +136,14 @@ export function ordersCol(): CollectionReference<OrderDoc> {
 export function orderDoc(id: string): DocumentReference<OrderDoc> {
   const { db } = getFirebaseClient();
   return doc(db, "orders", id) as DocumentReference<OrderDoc>;
+}
+
+export function invoicesCol(): CollectionReference<InvoiceDoc> {
+  const { db } = getFirebaseClient();
+  return collection(db, "invoices") as CollectionReference<InvoiceDoc>;
+}
+
+export function invoiceDoc(id: string): DocumentReference<InvoiceDoc> {
+  const { db } = getFirebaseClient();
+  return doc(db, "invoices", id) as DocumentReference<InvoiceDoc>;
 }

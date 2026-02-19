@@ -33,6 +33,7 @@ export function useCheckout() {
     onSuccess: async (orderId) => {
       await qc.invalidateQueries({ queryKey: ["orders", uid] });
       await qc.invalidateQueries({ queryKey: ["cart", uid] });
+      await qc.invalidateQueries({ queryKey: ["invoices", uid] });
       toast.success("Order placed.", { description: `Order: ${orderId}` });
     },
     onError: () => toast.error("Couldn’t place order."),

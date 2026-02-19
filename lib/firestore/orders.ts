@@ -1,5 +1,5 @@
 import {
-  addDoc,
+  doc,
   getDoc,
   getDocs,
   limit,
@@ -9,9 +9,18 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 
-import { cartDoc, orderDoc, ordersCol, type CartDoc, type OrderDoc } from "@/lib/db";
+import {
+  cartDoc,
+  invoiceDoc,
+  orderDoc,
+  ordersCol,
+  type CartDoc,
+  type InvoiceDoc,
+  type OrderDoc,
+} from "@/lib/db";
 import { getFirebaseClient } from "@/lib/firebase";
 import type { OrderStatus } from "@/lib/constants";
 
@@ -27,12 +36,14 @@ export async function placeOrder(
     email: string | null;
   },
 ): Promise<string> {
-  getFirebaseClient();
+  const { db } = getFirebaseClient();
   const cartSnap = await getDoc(cartDoc(uid));
   const cart = cartSnap.exists() ? (cartSnap.data() as CartDoc) : { items: [] };
   const total = cart.items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
-  const ref = await addDoc(ordersCol(), {
+  const orderRef = doc(ordersCol());
+  const issuedAt = serverTimestamp();
+  const orderData: OrderDoc = {
     userId: uid,
     items: cart.items,
     total,
@@ -46,11 +57,25 @@ export async function placeOrder(
       address: details.address,
       city: details.city,
     },
-    createdAt: serverTimestamp(),
-  });
+    createdAt: issuedAt,
+  };
 
-  await setDoc(cartDoc(uid), { items: [] }, { merge: true });
-  return ref.id;
+  const invoiceData: InvoiceDoc = {
+    orderId: orderRef.id,
+    userId: uid,
+    items: cart.items,
+    total,
+    customer: orderData.customer,
+    shipping: orderData.shipping,
+    issuedAt,
+  };
+
+  const batch = writeBatch(db);
+  batch.set(orderRef, orderData);
+  batch.set(invoiceDoc(orderRef.id), invoiceData);
+  batch.set(cartDoc(uid), { items: [] }, { merge: true });
+  await batch.commit();
+  return orderRef.id;
 }
 
 export async function listUserOrders(uid: string, pageSize = 20): Promise<Order[]> {

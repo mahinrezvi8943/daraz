@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Settings, Shield, ShoppingBag } from "lucide-react";
+import { FileText, LogOut, Settings, Shield, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -66,6 +66,14 @@ export function AccountMenu() {
             <Link href="/orders" className="flex items-center gap-2">
               <ShoppingBag className="h-4 w-4" />
               Orders
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {profile ? (
+          <DropdownMenuItem asChild>
+            <Link href="/invoices" className="flex items-center gap-2">
+              <FileText className="h-4 w-4" />
+              Invoices
             </Link>
           </DropdownMenuItem>
         ) : null}
