@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
+import { useAuth } from "@/hooks/use-auth";
 import { useCart } from "@/hooks/use-cart";
 import { useCheckout } from "@/hooks/use-orders";
 import { formatCurrency } from "@/lib/format";
@@ -16,6 +18,7 @@ import { Label } from "@/components/ui/label";
 
 export function CheckoutPageClient() {
   const router = useRouter();
+  const { firebaseUser } = useAuth();
   const { cart } = useCart();
   const checkout = useCheckout();
   const items = cart?.items ?? [];
@@ -77,8 +80,49 @@ export function CheckoutPageClient() {
                     city: values.city,
                     phone: values.phone,
                   });
+
+                  const customerEmail = firebaseUser?.email;
+                  if (!customerEmail) {
+                    toast.error("Order placed, but invoice email was skipped: no account email.");
+                    return;
+                  }
+
+                  try {
+                    const emailResp = await fetch("/api/invoices/email", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        orderId: id,
+                        total: snapshot.total,
+                        items: snapshot.items,
+                        customer: {
+                          name: values.fullName,
+                          email: customerEmail,
+                          phone: values.phone,
+                        },
+                        shipping: {
+                          address: values.address,
+                          city: values.city,
+                        },
+                      }),
+                    });
+
+                    if (!emailResp.ok) {
+                      const body = (await emailResp.json().catch(() => null)) as
+                        | { error?: string }
+                        | null;
+                      throw new Error(body?.error || "Invoice email failed.");
+                    }
+                    toast.success("Invoice emailed to customer and owner accounts.");
+                  } catch (err) {
+                    const msg =
+                      err instanceof Error && err.message
+                        ? err.message
+                        : "Invoice email failed.";
+                    toast.error(msg);
+                  }
                 } catch {
-                  // toast handled in hook
+                  // Order errors are handled in the hook.
                 }
               })}
             >

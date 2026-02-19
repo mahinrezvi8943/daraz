@@ -1,9 +1,9 @@
 import {
+  Timestamp,
   doc,
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -72,21 +72,30 @@ export async function placeOrder(
 
   const batch = writeBatch(db);
   batch.set(orderRef, orderData);
-  batch.set(invoiceDoc(orderRef.id), invoiceData);
   batch.set(cartDoc(uid), { items: [] }, { merge: true });
   await batch.commit();
+
+  try {
+    await setDoc(invoiceDoc(orderRef.id), invoiceData);
+  } catch (err) {
+    // Invoice creation should not block order placement.
+    console.warn("Invoice write failed for order", orderRef.id, err);
+  }
+
   return orderRef.id;
 }
 
 export async function listUserOrders(uid: string, pageSize = 20): Promise<Order[]> {
-  const qref = query(
-    ordersCol(),
-    where("userId", "==", uid),
-    orderBy("createdAt", "desc"),
-    limit(pageSize),
-  );
+  const qref = query(ordersCol(), where("userId", "==", uid), limit(Math.max(pageSize, 50)));
   const snap = await getDocs(qref);
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as OrderDoc) }));
+  const items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as OrderDoc) }));
+  return items
+    .sort((a, b) => {
+      const aMs = a.createdAt instanceof Timestamp ? a.createdAt.toMillis() : 0;
+      const bMs = b.createdAt instanceof Timestamp ? b.createdAt.toMillis() : 0;
+      return bMs - aMs;
+    })
+    .slice(0, pageSize);
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus) {

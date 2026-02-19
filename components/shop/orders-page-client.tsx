@@ -37,6 +37,17 @@ export function OrdersPageClient() {
             <Skeleton key={i} className="h-20 w-full" />
           ))}
         </div>
+      ) : orders.isError ? (
+        <Card>
+          <CardContent className="p-8 text-center">
+            <div className="text-sm font-semibold">Could not load orders</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              {orders.error instanceof Error
+                ? orders.error.message
+                : "Please check your Firestore rules/indexes and try again."}
+            </div>
+          </CardContent>
+        </Card>
       ) : !orders.data?.length ? (
         <Card>
           <CardContent className="p-8 text-center">

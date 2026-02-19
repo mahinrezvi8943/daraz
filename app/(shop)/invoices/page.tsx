@@ -5,7 +5,7 @@ import { AuthGuard } from "@/components/auth/auth-guard";
 export default function InvoicesPage() {
   return (
     <AuthGuard>
-      <Suspense fallback={<div className="text-sm text-muted-foreground">Loading…</div>}>
+      <Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
         <InvoicesPageClient />
       </Suspense>
     </AuthGuard>

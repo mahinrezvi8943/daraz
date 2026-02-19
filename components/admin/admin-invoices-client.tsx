@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import type { DocumentSnapshot } from "firebase/firestore";
 import { Timestamp } from "firebase/firestore";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -43,7 +42,7 @@ export function AdminInvoicesClient() {
           {q.isLoading ? (
             <TableRow>
               <TableCell colSpan={4} className="text-sm text-muted-foreground">
-                Loading…
+                Loading...
               </TableCell>
             </TableRow>
           ) : items.length ? (
@@ -83,7 +82,7 @@ export function AdminInvoicesClient() {
             disabled={q.isFetchingNextPage}
             onClick={() => q.fetchNextPage()}
           >
-            {q.isFetchingNextPage ? "Loading…" : "Load more"}
+            {q.isFetchingNextPage ? "Loading..." : "Load more"}
           </Button>
         ) : null}
       </div>
