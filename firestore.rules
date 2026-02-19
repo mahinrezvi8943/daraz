@@ -95,7 +95,7 @@ service cloud.firestore {
       // Only admins can update orders (status, fulfillment, etc.).
       allow update: if isAdmin();
 
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
 
     match /invoices/{id} {
@@ -107,7 +107,7 @@ service cloud.firestore {
 
       allow update: if isAdmin();
 
-      allow delete: if false;
+      allow delete: if isAdmin();
     }
   }
 }

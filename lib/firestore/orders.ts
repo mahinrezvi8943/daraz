@@ -101,3 +101,42 @@ export async function listUserOrders(uid: string, pageSize = 20): Promise<Order[
 export async function setOrderStatus(id: string, status: OrderStatus) {
   await updateDoc(orderDoc(id), { status });
 }
+
+export async function updateOrderDetails(
+  id: string,
+  payload: {
+    status: OrderStatus;
+    customerName: string;
+    customerPhone: string;
+    shippingAddress: string;
+    shippingCity: string;
+  },
+) {
+  await updateDoc(orderDoc(id), {
+    status: payload.status,
+    "customer.name": payload.customerName,
+    "customer.phone": payload.customerPhone,
+    "shipping.address": payload.shippingAddress,
+    "shipping.city": payload.shippingCity,
+  });
+
+  try {
+    await updateDoc(invoiceDoc(id), {
+      "customer.name": payload.customerName,
+      "customer.phone": payload.customerPhone,
+      "shipping.address": payload.shippingAddress,
+      "shipping.city": payload.shippingCity,
+    });
+  } catch (err) {
+    // Keep order updates successful even if invoice doc is missing/inaccessible.
+    console.warn("Invoice update skipped for order", id, err);
+  }
+}
+
+export async function deleteOrder(id: string) {
+  const { db } = getFirebaseClient();
+  const batch = writeBatch(db);
+  batch.delete(orderDoc(id));
+  batch.delete(invoiceDoc(id));
+  await batch.commit();
+}

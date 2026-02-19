@@ -44,7 +44,7 @@ Apply the rules in `firestore.rules`.
 Rules summary:
 - `products`: public read, **admin-only** writes
 - `carts/{uid}`: owner read/write
-- `orders`: owner create/read; **admin can read/update status**
+- `orders`: owner create/read; **admin can read/update/delete**
 - `users/{uid}`: owner read/write profile; admin can read all
 
 ### 5) Firestore Indexes (required for search/sort)
