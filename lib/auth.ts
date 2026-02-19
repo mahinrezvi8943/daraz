@@ -38,6 +38,32 @@ function buildGoogleProvider(prompt: string) {
   return provider;
 }
 
+function buildAuthError(code: string, message: string) {
+  const err = new Error(message) as Error & { code: string };
+  err.code = code;
+  return err;
+}
+
+function canUseSessionStorage() {
+  if (typeof window === "undefined") return false;
+  try {
+    const key = "__hudai_auth_test__";
+    window.sessionStorage.setItem(key, "1");
+    window.sessionStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isMobileOpera() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  const opera = /OPR\/|Opera|OPT\//i.test(ua);
+  const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  return opera && mobile;
+}
+
 export async function ensureUserProfile(
   user: User,
   emailOverride?: string | null,
@@ -127,6 +153,32 @@ export async function signInWithGoogle() {
   const provider = buildGoogleProvider("select_account");
   const consentProvider = buildGoogleProvider("consent select_account");
 
+  async function startRedirectFlow(selectedProvider: GoogleAuthProvider) {
+    if (!canUseSessionStorage() || isMobileOpera()) {
+      throw buildAuthError(
+        "auth/redirect-storage-unavailable",
+        "Google redirect sign-in is unavailable in this browser.",
+      );
+    }
+    try {
+      await signInWithRedirect(auth, selectedProvider);
+      return null;
+    } catch (err: unknown) {
+      const code = getAuthErrorCode(err);
+      const message = err instanceof Error ? err.message : "";
+      const missingInitialState =
+        code === "auth/missing-initial-state" ||
+        /missing initial state/i.test(message);
+      if (missingInitialState) {
+        throw buildAuthError(
+          "auth/redirect-storage-unavailable",
+          "Google redirect sign-in failed because browser storage is unavailable.",
+        );
+      }
+      throw err;
+    }
+  }
+
   async function completeSignIn(selectedProvider: GoogleAuthProvider) {
     const cred = await signInWithPopup(auth, selectedProvider);
     const email = await resolveUserEmail(cred.user);
@@ -153,8 +205,7 @@ export async function signInWithGoogle() {
           retryCode === "auth/popup-blocked" ||
           retryCode === "auth/operation-not-supported-in-this-environment"
         ) {
-          await signInWithRedirect(auth, consentProvider);
-          return null;
+          return await startRedirectFlow(consentProvider);
         }
         throw retryErr;
       }
@@ -164,8 +215,7 @@ export async function signInWithGoogle() {
       code === "auth/popup-blocked" ||
       code === "auth/operation-not-supported-in-this-environment"
     ) {
-      await signInWithRedirect(auth, provider);
-      return null;
+      return await startRedirectFlow(provider);
     }
     throw err;
   }
@@ -214,6 +264,12 @@ export function getAuthErrorMessage(err: unknown): string {
       return "Password is too weak (min 6 characters).";
     case "auth/popup-blocked":
       return "Popup was blocked. Redirecting to Google…";
+    case "auth/missing-initial-state":
+    case "auth/redirect-storage-unavailable":
+      return (
+        "This browser blocked Google redirect sign-in (missing storage state). " +
+        "On Opera mobile, enable site storage/cookies, disable strict privacy blockers, or use email/password."
+      );
     case "auth/popup-closed-by-user":
       return "Popup was closed before completing sign-in.";
     case "auth/cancelled-popup-request":
