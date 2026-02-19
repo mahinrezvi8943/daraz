@@ -113,7 +113,7 @@ export function CheckoutPageClient() {
                         | null;
                       throw new Error(body?.error || "Invoice email failed.");
                     }
-                    toast.success("Invoice emailed to customer and owner accounts.");
+                    toast.success("Invoice emailed to customer account.");
                   } catch (err) {
                     const msg =
                       err instanceof Error && err.message

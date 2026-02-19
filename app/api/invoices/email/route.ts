@@ -110,15 +110,13 @@ function buildInvoiceHtml(payload: z.infer<typeof payloadSchema>) {
 
 export async function POST(req: Request) {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.INVOICE_FROM_EMAIL;
-  const ownerEmail = process.env.INVOICE_OWNER_EMAIL;
+  const from = process.env.INVOICE_FROM_EMAIL || "mahindra.x01@gmail.com";
 
-  if (!apiKey || !from || !ownerEmail) {
+  if (!apiKey) {
     return NextResponse.json(
       {
         ok: false,
-        error:
-          "Email settings missing. Set RESEND_API_KEY, INVOICE_FROM_EMAIL, and INVOICE_OWNER_EMAIL.",
+        error: "Email settings missing. Set RESEND_API_KEY.",
       },
       { status: 500 },
     );
@@ -131,13 +129,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid invoice payload." }, { status: 400 });
   }
 
-  const recipients = Array.from(
-    new Set([parsed.customer.email.trim().toLowerCase(), ownerEmail.trim().toLowerCase()]),
-  );
+  const recipient = parsed.customer.email.trim().toLowerCase();
 
-  if (!recipients.length) {
+  if (!recipient) {
     return NextResponse.json(
-      { ok: false, error: "Could not resolve invoice recipients." },
+      { ok: false, error: "Could not resolve customer email." },
       { status: 400 },
     );
   }
@@ -156,7 +152,7 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         from,
-        to: recipients,
+        to: recipient,
         subject,
         text,
         html,

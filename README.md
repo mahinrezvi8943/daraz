@@ -25,7 +25,6 @@ cp .env.local.example .env.local
 For invoice emails on checkout, also set:
 - `RESEND_API_KEY`
 - `INVOICE_FROM_EMAIL`
-- `INVOICE_OWNER_EMAIL`
 
 ### 3) Firebase Console steps
 
@@ -75,8 +74,7 @@ Open `http://localhost:3000`.
 ## Invoice email delivery
 
 On successful checkout, the app sends an invoice email to:
-- the customer account email
-- the owner/admin email (`INVOICE_OWNER_EMAIL`)
+- the customer account email only
 
 Delivery is handled by `app/api/invoices/email/route.ts` using the Resend API.
 
