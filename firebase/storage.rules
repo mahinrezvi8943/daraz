@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // User avatars: /users/{uid}/avatar.jpg
+    match /users/{uid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isUser(uid);
+    }
+
+    // Product images (server-only for now)
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
+
